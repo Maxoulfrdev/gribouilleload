@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GribouilleRP - Chargement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1b1b1f; --cream:#fff6e5; --pink:#ff5d8f; --yellow:#ffd23f; --green:#7be495; --blue:#4cc9f0; --orange:#ff9f43; --muted:#8a8578; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#2a2b33; }
+  body {
+    font-family:"Fredoka", sans-serif; color:var(--ink);
+    /* vagues claires en fond */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22'%3E%3Cpath d='M0 11 Q20 3 40 11 T80 11' fill='none' stroke='%23353642' stroke-width='3'/%3E%3C/svg%3E");
+  }
+  /* scène 1920x1080, mise à l'échelle par le script */
+  #stage { position:absolute; left:50%; top:50%; width:1920px; height:1080px; transform-origin:0 0; }
+  .title { font-family:"Luckiest Guy", cursive; letter-spacing:1px; }
+
+  /* cahier */
+  #book { position:absolute; left:215px; top:85px; width:1385px; height:900px; transform:rotate(-1.1deg); }
+  #book::before { content:""; position:absolute; inset:0; transform:translate(14px,14px); background:var(--ink); border-radius:26px; }
+  .page { position:absolute; top:0; height:100%; border:5px solid var(--ink); }
+  #left {
+    left:0; width:700px; border-radius:26px 0 0 26px; border-right:none;
+    background:
+      linear-gradient(90deg, transparent 72px, #ff9ebb 72px, #ff9ebb 75px, transparent 75px),
+      repeating-linear-gradient(transparent 0 54px, #cfe3ee 54px 56px), var(--cream);
+    padding:70px 60px 0 105px;
+  }
+  #right { left:700px; width:685px; border-radius:0 26px 26px 0; border-left:2px dashed var(--ink); background:#fff; }
+  #rings { position:absolute; left:672px; top:30px; display:flex; flex-direction:column; gap:39px; z-index:2; }
+  #rings i { display:block; width:50px; height:20px; border:5px solid var(--ink); border-radius:12px; background:#e9dfcc; }
+
+  h1 { font-size:46px; margin-bottom:38px; }
+  .step { display:flex; align-items:center; gap:20px; height:56px; font-weight:700; font-size:26px; }
+  .box { flex:none; width:34px; height:34px; border:4px solid var(--ink); border-radius:9px; background:#fff; display:grid; place-items:center; }
+  .step .val { margin-left:auto; font-weight:500; font-size:18px; color:#555; }
+  .step.todo { color:#aaa395; } .step.todo .box { border-color:#bdb6a8; }
+  .step.now .box { background:var(--yellow); }
+  .step.done .box { background:var(--green); }
+  .step.done .box::after { content:""; width:9px; height:17px; border:solid var(--ink); border-width:0 5px 5px 0; transform:translateY(-2px) rotate(45deg); }
+  .step.done .lbl { text-decoration:line-through 3px; }
+
+  #tip {
+    position:absolute; left:110px; bottom:65px; width:420px; padding:20px 24px;
+    background:var(--yellow); border:5px solid var(--ink); border-radius:12px; box-shadow:8px 8px 0 var(--ink);
+    transform:rotate(0.6deg); transition:opacity .3s;
+  }
+  #tip .title { font-size:26px; margin-bottom:6px; }
+  #tip p { font-weight:600; font-size:19px; line-height:1.3; }
+
+  /* dessin qui se trace avec la progression */
+  #draw { position:absolute; left:150px; top:95px; width:380px; height:380px; }
+  #pencil { position:absolute; left:100px; top:530px; width:270px; transform:rotate(-39deg); }
+  #logo { position:absolute; left:0; right:0; top:505px; text-align:center; font-size:78px; color:#fff;
+          -webkit-text-stroke:10px var(--ink); paint-order:stroke fill; transform:rotate(-2deg); }
+  #logo span { color:var(--pink); }
+  #sub { position:absolute; left:0; right:0; top:610px; text-align:center; font-weight:600; font-size:24px; color:#444; }
+  #bar { position:absolute; left:75px; right:75px; top:700px; }
+  #bar .row { display:flex; justify-content:space-between; font-weight:700; font-size:20px; }
+  #track { margin-top:16px; height:16px; border-radius:8px; background:#e9dfcc; overflow:hidden; }
+  #fill { height:100%; width:0; background:var(--ink); border-radius:8px; transition:width .4s; }
+  #file { margin-top:14px; font-weight:500; font-size:16px; color:#555; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* étiquette serveur en haut à droite */
+  #srv { position:absolute; z-index:3; right:110px; top:38px; padding:12px 22px; background:#fff; border:5px solid var(--ink);
+         border-radius:12px; box-shadow:6px 6px 0 var(--ink); font-weight:700; font-size:20px; transform:rotate(1.5deg);
+         display:flex; align-items:center; gap:12px; }
+  #srv::before { content:""; position:absolute; top:-16px; left:45%; width:70px; height:26px; background:rgba(255,226,150,.85); }
+  #srv .dot { width:16px; height:16px; border:4px solid var(--ink); border-radius:50%; background:var(--green); }
+  .deco { position:absolute; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="srv"><span class="dot"></span><span id="srvTxt">GribouilleRP</span></div>
+
+  <svg class="deco" style="left:1620px;top:120px;z-index:1" width="140" height="220" viewBox="0 0 140 220">
+    <g transform="rotate(-25 70 110)"><rect x="52" y="10" width="36" height="150" rx="4" fill="#7be495" stroke="#1b1b1f" stroke-width="5"/>
+    <path d="M52 160 L70 200 L88 160 Z" fill="#f3d3a6" stroke="#1b1b1f" stroke-width="5" stroke-linejoin="round"/></g>
+  </svg>
+  <svg class="deco" style="left:1600px;top:690px;z-index:1" width="300" height="200" viewBox="0 0 300 200">
+    <g transform="rotate(-30 150 100)"><rect x="20" y="82" width="220" height="38" rx="5" fill="#ff5d8f" stroke="#1b1b1f" stroke-width="5"/>
+    <path d="M240 82 L285 101 L240 120 Z" fill="#f3d3a6" stroke="#1b1b1f" stroke-width="5" stroke-linejoin="round"/></g>
+  </svg>
+  <div class="deco" style="left:60px;top:875px;width:180px;height:40px;background:var(--blue);border:5px solid var(--ink);border-radius:6px;transform:rotate(-8deg)"></div>
+
+  <div id="book">
+    <div class="page" id="left">
+      <h1 class="title">Avant d'entrer...</h1>
+      <div id="steps"></div>
+      <div id="tip"><div class="title" id="tipTitle"></div><p id="tipText"></p></div>
+    </div>
+    <div id="rings"></div>
+    <div class="page" id="right">
+      <svg id="draw" viewBox="0 0 420 420">
+        <rect x="20" y="20" width="380" height="380" rx="70" fill="none" stroke="#c9c9c9" stroke-width="10" stroke-dasharray="2 22" stroke-linecap="round"/>
+        <rect id="trace" x="20" y="20" width="380" height="380" rx="70" fill="none" stroke="#1b1b1f" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+      </svg>
+      <svg id="pencil" viewBox="0 0 380 60">
+        <rect x="40" y="10" width="270" height="40" rx="4" fill="#ff9f43" stroke="#1b1b1f" stroke-width="5"/>
+        <rect x="10" y="10" width="40" height="40" rx="6" fill="#ff5d8f" stroke="#1b1b1f" stroke-width="5"/>
+        <path d="M310 10 L360 30 L310 50 Z" fill="#f3d3a6" stroke="#1b1b1f" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+      <div id="logo" class="title">GRIBOUILLE <span>RP</span></div>
+      <div id="sub">On dessine la ville pour toi...</div>
+      <div id="bar">
+        <div class="row"><span id="status">Connexion au serveur...</span><span id="pct">0 %</span></div>
+        <div id="track"><div id="fill"></div></div>
+        <div id="file"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- à modifier ----------
+  var TIPS = [
+    "Appuie sur F4 pour choisir ton métier en ville.",
+    "Ton badge équipé s'affiche au-dessus de ta tête. Choisis-le bien !",
+    "Tape !daily chaque jour pour ton tirage de récompenses.",
+    "Montre ta carte d'identité avec un clic gauche sur un joueur.",
+    "Pas là pendant un moment ? Passe en AFK Farm pour remplir ta tirelire."
+  ];
+  // ---------------------------------
+
+  var STEPS = ["Connexion au serveur", "Téléchargement des addons", "Chargement de la carte", "Création des entités", "Envoi du personnage"];
+  var step = 0, filesTotal = 0, filesNeeded = 0;
+
+  // une échelle unique pour garder la maquette 1920x1080 sur tous les écrans
+  function fit() {
+    var k = Math.min(innerWidth / 1920, innerHeight / 1080), s = document.getElementById("stage");
+    s.style.transform = "scale(" + k + ") translate(-50%,-50%)";
+  }
+  addEventListener("resize", fit); fit();
+
+  var rings = document.getElementById("rings");
+  for (var i = 0; i < 14; i++) rings.appendChild(document.createElement("i"));
+
+  function render() {
+    var html = "";
+    for (var i = 0; i < STEPS.length; i++) {
+      var cls = i < step ? "done" : i === step ? "now" : "todo", val = "";
+      if (i < step) val = i === 1 && filesTotal ? filesTotal + " / " + filesTotal : "OK";
+      else if (i === step) val = i === 1 && filesTotal ? (filesTotal - filesNeeded) + " / " + filesTotal : "en cours";
+      html += '<div class="step ' + cls + '"><span class="box"></span><span class="lbl">' + STEPS[i] + '</span><span class="val">' + val + '</span></div>';
+    }
+    document.getElementById("steps").innerHTML = html;
+    var part = step === 1 && filesTotal ? (filesTotal - filesNeeded) / filesTotal : 0;
+    var p = Math.min(100, Math.round((step + part) / STEPS.length * 100));
+    document.getElementById("pct").textContent = p + " %";
+    document.getElementById("fill").style.width = p + "%";
+    document.getElementById("trace").setAttribute("stroke-dasharray", p + " 100");
+    document.getElementById("status").textContent = STEPS[Math.min(step, STEPS.length - 1)] + "...";
+  }
+  function goTo(s) { if (s > step) { step = s; render(); } }
+
+  // shortcut: étapes devinées depuis les messages de GMod (en anglais), à ajuster si GMod change ses textes
+  function fromStatus(t) {
+    t = String(t).toLowerCase();
+    if (/lua started|client info sent|spawn/.test(t)) goTo(4);
+    else if (/lua/.test(t)) goTo(3);
+    else if (/sending client info|loading|map/.test(t)) goTo(2);
+    else if (/workshop|download|mount/.test(t)) goTo(1);
+  }
+
+  // ---------- fonctions appelées par Garry's Mod ----------
+  window.GameDetails = function (servername, serverurl, mapname, maxplayers) {
+    document.getElementById("srvTxt").textContent = maxplayers + " places · " + mapname;
+    goTo(1);
+  };
+  window.SetFilesTotal = function (n) { filesTotal = n; goTo(1); render(); };
+  window.SetFilesNeeded = function (n) { filesNeeded = n; if (filesTotal && n <= 0) goTo(2); render(); };
+  window.DownloadingFile = function (f) { document.getElementById("file").textContent = f; goTo(1); };
+  window.SetStatusChanged = function (t) { document.getElementById("file").textContent = t; fromStatus(t); };
+
+  // astuces qui tournent
+  var tipN = Math.floor(Math.random() * TIPS.length);
+  function nextTip() {
+    var tip = document.getElementById("tip");
+    tip.style.opacity = 0;
+    setTimeout(function () {
+      tipN = (tipN + 1) % TIPS.length;
+      document.getElementById("tipTitle").textContent = "Astuce n°" + (tipN + 1);
+      document.getElementById("tipText").textContent = TIPS[tipN];
+      tip.style.opacity = 1;
+    }, 300);
+  }
+  nextTip(); setInterval(nextTip, 7000);
+  render();
+
+  // ouvert dans un navigateur (pas GMod) : petite démo pour voir l'animation
+  if (!/GMod/i.test(navigator.userAgent) && location.hash !== "#static") {
+    var d = 0;
+    GameDetails("GribouilleRP", "", "rp_gribouille_v1", 64);
+    SetFilesTotal(38);
+    var demo = setInterval(function () {
+      d++;
+      if (d <= 38) { SetFilesNeeded(38 - d); DownloadingFile("materials/gribouille_hud/fichier_" + d + ".png"); }
+      else if (d === 45) SetStatusChanged("Starting Lua...");
+      else if (d === 52) { SetStatusChanged("Lua Started!"); clearInterval(demo); }
+    }, 250);
+  }
+</script>
+</body>
+</html>
